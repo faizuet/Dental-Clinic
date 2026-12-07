@@ -9,6 +9,7 @@ from app.core.config import settings
 from app.core.exceptions import NotFoundError, ValidationAppError
 from app.models import User
 from app.models.mixins import utc_now
+from app.services.storage_paths import resolve_upload_file, stored_upload_value
 from app.utils.upload_paths import ensure_upload_dir
 
 ALLOWED_TYPES = {
@@ -63,22 +64,22 @@ class AvatarService:
 
         dest = self._file_for(user)
         image.save(dest, format="JPEG", quality=85, optimize=True)
-        user.avatar_path = str(dest)
+        user.avatar_path = stored_upload_value(dest)
         user.updated_at = utc_now()
         await self.session.flush()
 
     def path_for(self, user: User) -> Path:
         if not user.avatar_path:
             raise NotFoundError("No profile photo yet.")
-        path = Path(user.avatar_path)
-        if not path.is_file():
+        path = resolve_upload_file(user.avatar_path)
+        if path is None:
             raise NotFoundError("No profile photo yet.")
         return path
 
     async def delete(self, user: User) -> None:
         if user.avatar_path:
-            path = Path(user.avatar_path)
-            if path.is_file():
+            path = resolve_upload_file(user.avatar_path)
+            if path is not None:
                 path.unlink()
         user.avatar_path = None
         user.updated_at = utc_now()

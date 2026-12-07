@@ -7,6 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.exports.pdf import render_clinic_pdf, render_home_pdf, render_treatment_pdf
 from app.exports.xlsx import render_clinic_xlsx, render_home_xlsx
 from app.models import ClinicExpense, HomeExpense, LabCharge, TreatmentTransaction, User
+from app.services.storage_paths import resolve_upload_file
 from app.services.treatment_service import TreatmentService
 from app.utils.treatment_details import clinical_summary, resolved_sub_treatment, tooth_label
 from app.repositories.totals import TotalsRepository, _date_bucket
@@ -125,11 +126,13 @@ class ReportService:
         service = TreatmentService(self.session)
         record = await service.get_transaction(user, transaction_id)
         visit = service.serialize_transaction(record)
-        image_paths = [
-            (item.label, item.stored_path)
-            for item in record.attachments
-            if item.deleted_at is None
-        ]
+        image_paths = []
+        for item in record.attachments:
+            if item.deleted_at is not None:
+                continue
+            resolved = resolve_upload_file(item.stored_path)
+            if resolved is not None:
+                image_paths.append((item.label, str(resolved)))
         content = render_treatment_pdf(
             visit,
             clinic_name=user.clinic.name,

@@ -11,6 +11,7 @@ from app.core.exceptions import NotFoundError, ValidationAppError
 from app.models import TreatmentAttachment, TreatmentTransaction, User
 from app.repositories.treatments import TreatmentAttachmentRepository
 from app.utils.dental_image import reject_non_dental_image
+from app.services.storage_paths import resolve_upload_file, stored_upload_value
 from app.utils.upload_paths import ensure_upload_dir
 
 ALLOWED_TYPES = {
@@ -95,7 +96,7 @@ class XrayService:
         attachment = TreatmentAttachment(
             clinic_id=record.clinic_id,
             transaction_id=record.id,
-            stored_path=str(dest),
+            stored_path=stored_upload_value(dest),
             original_name=(upload.filename or "")[:255] or None,
             label=kind,
             content_type="image/jpeg",
@@ -109,16 +110,16 @@ class XrayService:
     def path_for(self, user: User, attachment: TreatmentAttachment) -> Path:
         if attachment.clinic_id != user.clinic_id or attachment.deleted_at is not None:
             raise NotFoundError("X-ray was not found.")
-        path = Path(attachment.stored_path)
-        if not path.is_file():
+        path = resolve_upload_file(attachment.stored_path)
+        if path is None:
             raise NotFoundError("X-ray was not found.")
         return path
 
     async def delete(self, user: User, attachment: TreatmentAttachment) -> None:
         if attachment.clinic_id != user.clinic_id:
             raise NotFoundError("X-ray was not found.")
-        path = Path(attachment.stored_path)
-        if path.is_file():
+        path = resolve_upload_file(attachment.stored_path)
+        if path is not None:
             path.unlink()
         attachment.soft_delete()
         await self.session.flush()

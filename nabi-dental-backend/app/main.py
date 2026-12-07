@@ -1,4 +1,5 @@
 from collections.abc import Mapping
+from contextlib import asynccontextmanager
 from typing import Any
 
 from fastapi import FastAPI, Request
@@ -24,9 +25,23 @@ if settings.APP_ENV != "test":
     ensure_jwt_secret()
 start_backup_scheduler()
 
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    if settings.APP_ENV != "test":
+        try:
+            from app.services.storage_paths import remap_stored_files
+
+            await remap_stored_files()
+        except Exception:
+            logger.exception("Could not check saved clinic images")
+    yield
+
+
 app = FastAPI(
     title=settings.APP_NAME,
     version="1.0.0",
+    lifespan=lifespan,
 )
 
 app.add_middleware(RequestContextMiddleware)

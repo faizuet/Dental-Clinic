@@ -19,6 +19,7 @@ from sqlalchemy.engine.url import make_url
 from app.core.config import settings
 from app.core.constants import ErrorCode
 from app.core.exceptions import AppError, ValidationAppError
+from app.core.logging import logger
 
 BACKUP_KIND = "nabi-dental-backup"
 BACKUP_FORMAT_VERSION = 1
@@ -174,6 +175,15 @@ class BackupService:
             self._upgrade_database()
             self.upload_dir.mkdir(parents=True, exist_ok=True)
             self._replace_uploads(uploads_source, self.upload_dir)
+            if self._use_pg_restore:
+                try:
+                    import asyncio
+
+                    from app.services.storage_paths import remap_stored_files
+
+                    asyncio.run(remap_stored_files())
+                except Exception:
+                    logger.exception("Could not update restored image locations")
             restored_at = datetime.now(timezone.utc)
             verified, verification = self._verify_counts(manifest.get("counts"))
             self._write_last_export(restored_at, archive_path.name, archive_path.stat().st_size)

@@ -2,12 +2,22 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/config/app_config.dart';
+import 'clinic_startup.dart';
 import 'router.dart';
 import 'theme/app_colors.dart';
 import 'theme/app_theme.dart';
 
-class NabiDentalApp extends ConsumerWidget {
+class NabiDentalApp extends StatelessWidget {
   const NabiDentalApp({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return ClinicStartup(onReady: (context) => const _ClinicRouter());
+  }
+}
+
+class _ClinicRouter extends ConsumerWidget {
+  const _ClinicRouter();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
