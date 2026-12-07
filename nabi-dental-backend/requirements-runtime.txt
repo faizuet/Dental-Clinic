@@ -1,0 +1,16 @@
+fastapi
+uvicorn[standard]
+sqlalchemy
+asyncpg
+greenlet
+alembic
+pydantic
+pydantic-settings
+PyJWT
+pwdlib[argon2]
+python-multipart
+pillow
+email-validator
+openpyxl
+reportlab
+tzdata

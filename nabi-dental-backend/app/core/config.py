@@ -1,3 +1,4 @@
+import os
 from decimal import Decimal
 from functools import lru_cache
 from urllib.parse import urlparse
@@ -43,9 +44,14 @@ def database_target(url: str) -> str:
     return f"{parsed.scheme}://{host}{port}/{db}"
 
 
+def settings_env_file() -> str:
+    """Pydantic reads this path. ENV_FILE also selects where the JWT secret is saved."""
+    return os.environ.get("ENV_FILE", ".env")
+
+
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
-        env_file=".env",
+        env_file=settings_env_file(),
         env_file_encoding="utf-8",
         extra="ignore",
         case_sensitive=True,
